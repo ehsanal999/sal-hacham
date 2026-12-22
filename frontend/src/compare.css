@@ -1,0 +1,483 @@
+/* Day 5 — wake screen (W10), branch picker, comparison results. Same tokens as styles.css. */
+
+/* ---------------------------------------------------------------- W10 wake screen */
+.wake {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+}
+
+.wake-card {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 32px 20px;
+}
+
+.wake-logo {
+  animation: bob 1.6s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wake-logo {
+    animation: none;
+  }
+}
+
+.wake-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 4px 0 0;
+}
+
+.wake-text {
+  color: var(--muted);
+  margin: 0;
+}
+
+.wake-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary-strong);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- shared */
+.head-links {
+  display: flex;
+  gap: 12px;
+}
+
+.card-title-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.1rem;
+  margin: 0 0 8px;
+}
+
+.card-title .card-title-text {
+  margin: 0;
+}
+
+.progress--page {
+  margin-top: 12px;
+  padding: 24px 12px;
+}
+
+.button--small {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  background: var(--surface);
+  border-color: currentColor;
+  color: inherit;
+}
+
+.results {
+  display: grid;
+  /* minmax(0, …) lets the price table scroll inside its card instead of
+     stretching the grid track — and with it the whole page — on phones. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.results > * {
+  min-width: 0;
+}
+
+.freshness {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tip {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  font-size: 0.9rem;
+}
+
+.tip .link-button {
+  padding: 0;
+}
+
+.table-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 12px;
+}
+
+/* Prices are LTR runs inside RTL text: isolate them so "₪" stays attached. */
+.num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- branch picker */
+.branches .screen-lead {
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.branch-groups {
+  display: grid;
+  gap: 12px;
+}
+
+.branch-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.branch-group legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.branch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  cursor: pointer;
+}
+
+.branch--on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.branch input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+
+.branch-text {
+  display: grid;
+  gap: 2px;
+}
+
+.branch-name {
+  font-weight: 500;
+}
+
+.branch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.branch-actions {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0 12px;
+}
+
+.branches .hint {
+  margin: 0 0 12px;
+}
+
+@media (min-width: 700px) {
+  .branch-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* ---------------------------------------------------------------- winner + ranking */
+.winner {
+  border-top: 4px solid var(--ok);
+}
+
+.winner-kicker {
+  margin: 0;
+  color: var(--ok);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.winner-name {
+  margin: 2px 0 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.winner-branch {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.winner-total {
+  margin: 4px 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--ok);
+  text-align: right; /* .num makes it LTR; keep it on the RTL reading edge */
+}
+
+.winner-save {
+  margin: 0;
+}
+
+.winner-save strong {
+  color: var(--ok);
+}
+
+.winner-scope {
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ranking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.rank {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pos name total"
+    "pos name diff";
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.rank--best {
+  background: var(--ok-soft);
+}
+
+.rank-pos {
+  grid-area: pos;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.rank--best .rank-pos {
+  background: var(--ok);
+  color: #fff;
+}
+
+.rank-name {
+  grid-area: name;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.rank-total {
+  grid-area: total;
+  justify-self: end;
+  font-weight: 700;
+}
+
+.rank-diff {
+  grid-area: diff;
+  justify-self: end;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.rank--best .rank-diff {
+  color: var(--ok);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- price table */
+.table-scroll {
+  overflow-x: auto;
+  margin-inline: -16px; /* bleed to the card edge on phones */
+  padding-inline: 16px;
+}
+
+.compare-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-size: 0.85rem;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.compare-table thead th {
+  font-weight: 500;
+  white-space: nowrap;
+  border-bottom-width: 2px;
+}
+
+.th-chain {
+  display: block;
+  font-weight: 700;
+}
+
+.th-branch {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.col-best .th-chain {
+  color: var(--ok);
+}
+
+/* The item column stays put while the branches scroll sideways. */
+.compare-table .col-item {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface);
+  min-width: 140px;
+  max-width: 180px;
+  font-weight: 500;
+  white-space: normal;
+  box-shadow: inset 1px 0 0 var(--border);
+}
+
+.item-name {
+  overflow-wrap: anywhere;
+}
+
+.item-qty {
+  display: inline-block;
+  margin-inline-start: 6px;
+  color: var(--primary-strong);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.compare-table td {
+  min-width: 96px;
+  white-space: nowrap;
+}
+
+.cell-price {
+  display: block;
+  font-weight: 700;
+}
+
+.cell-unit,
+.cell-age {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.cell-best {
+  background: var(--ok-soft);
+}
+
+.cell-best .cell-price {
+  color: var(--ok);
+}
+
+.compare-table tfoot th,
+.compare-table tfoot td {
+  font-weight: 800;
+  font-size: 0.95rem;
+  border-bottom: 0;
+  border-top: 2px solid var(--text);
+}
+
+/* ---------------------------------------------------------------- not comparable */
+.missing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.missing-row {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 6px;
+}
+
+.missing-head {
+  font-weight: 500;
+}
+
+.missing-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.missing-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.missing-prices {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .winner-total {
+    font-size: 2.6rem;
+  }
+}

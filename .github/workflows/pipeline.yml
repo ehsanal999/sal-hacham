@@ -1,0 +1,48 @@
+# W5 — nightly price pipeline: Kaggle → filter → staging → sanity → atomic swap → log.
+# A failed run (sanity or error) exits non-zero: the site keeps yesterday's data (W8)
+# and GitHub emails the workflow's owner — that is the failure alert, no mail service needed.
+name: Nightly pipeline
+
+on:
+  schedule:
+    # The Kaggle dataset updates around 02:00 UTC; run after it.
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# C1 — never two runs at once (the pipeline also takes a Postgres advisory lock).
+concurrency:
+  group: price-pipeline
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    # Skipped until the repo secrets are set: add the repository variable SECRETS_READY=true.
+    if: github.event_name == 'workflow_dispatch' || vars.SECRETS_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - name: Install
+        run: pip install -r pipeline/requirements.txt
+      - name: Run pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: python -m pipeline.etl --report data/report.json
+      - name: Keep the run report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-report-${{ github.run_id }}
+          path: data/report.json
+          if-no-files-found: ignore
+          retention-days: 14
