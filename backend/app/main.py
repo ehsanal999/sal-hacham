@@ -9,7 +9,6 @@ the per-IP rate limit. The client IP is resolved in app code instead (services/r
 from __future__ import annotations
 
 import logging
-import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -79,17 +78,3 @@ async def _bad_request(_: Request, exc: RequestValidationError) -> JSONResponse:
 
 for r in (parse.router, search.router, compare.router, branches.router, health.router):
     app.include_router(r, prefix="/api")
-
-# TEMPORARY (Day 6): verify TRUSTED_PROXY_HOPS on Render, then delete this block.
-# Off unless DEBUG_CLIENT_IP=1. It echoes only the caller's own request back to them.
-if os.environ.get("DEBUG_CLIENT_IP") == "1":
-    from app.services.rate_limit import client_ip
-
-    @app.get("/api/debug/client-ip", include_in_schema=False)
-    async def _debug_client_ip(request: Request) -> dict:
-        return {
-            "x_forwarded_for": request.headers.get("x-forwarded-for"),
-            "peer": request.client.host if request.client else None,
-            "trusted_proxy_hops": get_settings().trusted_proxy_hops,
-            "resolved_client_ip": client_ip(request, get_settings().trusted_proxy_hops),
-        }
