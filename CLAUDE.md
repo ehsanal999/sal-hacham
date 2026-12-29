@@ -46,7 +46,7 @@ sal-hacham/
 │   │   │   └── connection.py
 │   │   └── config.py      ← settings from env vars
 │   ├── prompts/
-│   │   └── parse_list_v1.txt ← system prompt (versioned, not hardcoded)
+│   │   └── parse_list_v2.txt ← system prompt (versioned, not hardcoded)
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── pipeline/
@@ -94,7 +94,7 @@ Build `pipeline/etl.py` and `pipeline/sanity.py`:
 ### Day 2 — Backend Core
 Build FastAPI app with all 5 endpoints. Key points:
 - LLM provider abstraction: Groq (primary) → Gemini (backup) → manual fallback (W7)
-- System prompt in `prompts/parse_list_v1.txt`, NOT hardcoded
+- System prompt in `prompts/parse_list_v2.txt`, NOT hardcoded
 - Pydantic validation on ALL LLM output
 - Parameterized SQL queries only — NEVER string concatenation
 

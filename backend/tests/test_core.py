@@ -7,10 +7,12 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
+from app.config import get_settings
 from app.llm.provider import LLMError, LLMProvider, LLMUnavailable, ProviderChain, load_prompt, parse_output
 from app.models.schemas import BasketItem, CompareRequest, GroceryItem, ParseListRequest
 from app.services import freshness
 from app.services.comparison import build_comparison, line_total, merge_duplicates
+from app.services.corrections import typed_as
 
 NOW = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
 A, B, C = "7290000000001", "7290000000002", "7290000000003"
@@ -151,6 +153,7 @@ def test_parse_output_rejects_wrong_schema():
 
 def test_prompt_file_loads_and_versions_are_safe():
     assert "grocery list parser" in load_prompt("parse_list_v1")
+    assert "grocery list parser" in load_prompt(get_settings().prompt_version)
     with pytest.raises(ValueError):
         load_prompt("../../.env")
 
@@ -196,3 +199,18 @@ def test_user_text_never_enters_system_prompt():
     ProviderChain([p], "parse_list_v1").parse_list(attack)
     system, user = p.calls[0]
     assert attack not in system and user == attack
+
+
+# --------------------------------------------------------------------------- spelling corrections
+@pytest.mark.parametrize("original, name, text, shown", [
+    ("בצים", "ביצים", "חלב, בצים", "בצים"),              # corrected → tell the user
+    ("2 שוקלד", "שוקולד", "2 שוקלד", "שוקלד"),           # quantity isn't part of the word
+    ("חלב", "חלב", "חלב", None),                         # nothing changed
+    ("חצי קילו גבינה", "גבינה", "חצי קילו גבינה", None),  # only the quantity was dropped
+    ("ולחם", "לחם", "חלב ולחם", None),                   # "ו" is the separator
+    ("קוטג׳", "קוטג'", "קוטג׳", None),                   # same word, different apostrophe
+    ("לחץ כאן", "ביצים", "בצים", None),                  # not what the user typed → dropped
+    (None, "ביצים", "בצים", None),
+])
+def test_typed_as(original, name, text, shown):
+    assert typed_as(GroceryItem(name=name, original=original), text) == shown

@@ -104,7 +104,7 @@ def test_compare_rejects_bad_input(client):
 def test_parse_list(client):
     r = client.post("/api/parse-list", json={"text": "חלב"})
     assert r.status_code == 200
-    assert r.json() == {"items": [{"name": "חלב", "qty": 1.0, "unit": "יח'"}],
+    assert r.json() == {"items": [{"name": "חלב", "qty": 1.0, "unit": "יח'", "original": None}],
                         "provider": "groq", "prompt_version": "parse_list_v1", "cached": False}
 
 

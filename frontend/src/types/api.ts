@@ -7,6 +7,7 @@ export interface GroceryItem {
   name: string;
   qty: number;
   unit: Unit;
+  original: string | null; // what the user typed, when `name` corrects its spelling
 }
 
 export interface ParseListResponse {

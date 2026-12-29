@@ -29,6 +29,7 @@ export function ItemSelector({ item, index, onChoose, onUnchoose, onSkip, onRemo
           {item.source === "list" && (
             <span className="item-requested">ביקשתם: {formatRequested(item.requestedQty, item.unit)}</span>
           )}
+          {item.typedAs && <span className="item-typed">כתבתם: {item.typedAs}</span>}
         </div>
         <button type="button" className="icon-button" onClick={onRemove} aria-label={`הסרת ${item.name} מהרשימה`}>
           ✕

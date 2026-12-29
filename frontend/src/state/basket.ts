@@ -22,6 +22,7 @@ export interface ListItem {
   unit: Unit;
   packages: number;      // how many of the chosen product go in the basket (B2)
   source: "list" | "manual";
+  typedAs: string | null; // the user's spelling, when the name was corrected
   selection: Selection;
 }
 
@@ -163,6 +164,7 @@ export function reducer(state: State, action: Action): State {
             unit: g.unit,
             packages: defaultPackages(g),
             source: "list",
+            typedAs: g.original ?? null,
             selection: { kind: "pending" },
           })),
           ...state.items.filter((i) => i.source === "manual"),
@@ -208,6 +210,7 @@ export function reducer(state: State, action: Action): State {
         unit: "יח'",
         packages: 1,
         source: "manual",
+        typedAs: null,
         selection: { kind: "chosen", product: action.product },
       };
       return { ...state, items: [...state.items, item] };

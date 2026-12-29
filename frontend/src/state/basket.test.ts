@@ -31,7 +31,7 @@ const BREAD = product("7290000000002", "לחם");
 function parsed(...items: [string, number, "יח'" | 'ק"ג'][]): State {
   return reducer({ ...initialState, parsing: true }, {
     type: "parseSuccess",
-    items: items.map(([name, qty, unit]) => ({ name, qty, unit })),
+    items: items.map(([name, qty, unit]) => ({ name, qty, unit, original: null })),
   });
 }
 
@@ -117,7 +117,7 @@ describe("reducer", () => {
   it("re-parsing keeps manually added products", () => {
     let s = parsed(["חלב", 1, "יח'"]);
     s = reducer(s, { type: "addManual", product: BREAD });
-    s = reducer(s, { type: "parseSuccess", items: [{ name: "קפה", qty: 1, unit: "יח'" }] });
+    s = reducer(s, { type: "parseSuccess", items: [{ name: "קפה", qty: 1, unit: "יח'", original: null }] });
     expect(s.items.map((i) => i.name)).toEqual(["קפה", "לחם"]);
   });
 
@@ -171,5 +171,18 @@ describe("helpers", () => {
     const other = toApiError(502, "<html>Bad gateway</html>");
     expect(other.code).toBe("http_502");
     expect(other.suggestsManualSearch).toBe(false);
+  });
+});
+
+describe("spelling corrections", () => {
+  it("keeps what the user typed next to the corrected name", () => {
+    const s = reducer(initialState, {
+      type: "parseSuccess",
+      items: [
+        { name: "ביצים", qty: 1, unit: "יח'", original: "בצים" },
+        { name: "חלב", qty: 1, unit: "יח'", original: null },
+      ],
+    });
+    expect(s.items.map((i) => [i.name, i.typedAs])).toEqual([["ביצים", "בצים"], ["חלב", null]]);
   });
 });

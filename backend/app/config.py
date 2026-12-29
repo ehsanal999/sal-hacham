@@ -80,7 +80,7 @@ def get_settings() -> Settings:
         gemini_thinking_level=os.environ.get("GEMINI_THINKING_LEVEL", "low") or None,
         frontend_origins=tuple(o.strip().rstrip("/") for o in origins.split(",") if o.strip()),
         llm_timeout_s=float(os.environ.get("LLM_TIMEOUT_S", "20")),
-        prompt_version=os.environ.get("PROMPT_VERSION", "parse_list_v1"),
+        prompt_version=os.environ.get("PROMPT_VERSION", "parse_list_v2"),
         llm_per_minute=int(os.environ.get("RATE_LIMIT_LLM_PER_MINUTE", "10")),
         llm_per_day=int(os.environ.get("RATE_LIMIT_LLM_PER_DAY", "100")),
         api_per_minute=int(os.environ.get("RATE_LIMIT_API_PER_MINUTE", "120")),

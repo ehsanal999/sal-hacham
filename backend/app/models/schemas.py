@@ -34,6 +34,8 @@ class GroceryItem(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     qty: float = Field(default=1.0, gt=0, le=1000)
     unit: Unit = "יח'"
+    # What the user typed, when `name` is a spelling correction of it; otherwise None.
+    original: str | None = Field(default=None, max_length=100)
 
     @field_validator("name", mode="before")
     @classmethod
@@ -79,11 +81,13 @@ PARSED_LIST_JSON_SCHEMA: dict = {
             "items": {
                 "type": "object",
                 "properties": {
+                    # First, so the model copies the typed word before it corrects it.
+                    "original": {"type": "string"},
                     "name": {"type": "string"},
                     "qty": {"type": "number"},
                     "unit": {"type": "string", "enum": list(UNITS)},
                 },
-                "required": ["name", "qty", "unit"],
+                "required": ["original", "name", "qty", "unit"],
                 "additionalProperties": False,
             },
         },

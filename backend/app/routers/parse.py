@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends
 from app.deps import api_error, get_llm_cache, get_llm_chain, llm_rate_limit
 from app.llm.provider import LLMUnavailable, ProviderChain
 from app.models.schemas import ParseListRequest, ParseListResponse
+from app.services.corrections import with_corrections
 from app.services.llm_cache import CachedParse, TTLCache, cache_key
 
 router = APIRouter()
@@ -33,5 +34,5 @@ def parse_list(req: ParseListRequest,
         cached = False
     else:
         cached = True
-    return ParseListResponse(items=hit.parsed.items, provider=hit.provider,
+    return ParseListResponse(items=with_corrections(hit.parsed.items, req.text), provider=hit.provider,
                              prompt_version=chain.prompt_version, cached=cached)

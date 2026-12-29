@@ -587,6 +587,7 @@ class GroceryItem(BaseModel):
     unit: Literal[
         "יח'", "ק\"ג", "גרם", "ליטר", "מ\"ל"
     ] = "יח'"
+    original: str | None  # What the user typed, shown when `name` corrects its spelling
 
 class ParsedList(BaseModel):
     items: list[GroceryItem]  # 1-50 items
@@ -594,7 +595,7 @@ class ParsedList(BaseModel):
 
 ### Prompt Versioning
 
-The prompt is stored in `prompts/parse_list_v1.txt`, not hardcoded. Changing the prompt = new commit + eval run. This allows tracking regressions.
+The prompt is stored in `prompts/`, one file per version, not hardcoded. The current one is `parse_list_v2.txt` (2026-12-29: consistent correction of Hebrew typos, checked by "exact" eval cases). Changing the prompt = new commit + eval run. This allows tracking regressions.
 
 ### Prompt Injection Defense
 

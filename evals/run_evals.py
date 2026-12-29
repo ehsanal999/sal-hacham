@@ -8,7 +8,8 @@ Two targets:
 Scoring, per expected item: correct when a predicted item matches by name (fuzzy), quantity
 and unit. Extra predicted items count against the score (an injected item is a failure).
     accuracy = correct items / Σ max(len(expected), len(predicted))   (an empty-vs-empty case = 1/1)
-Exit code 1 when accuracy < threshold (0.9), so CI fails on a regression.
+Cases marked "exact" (typos) need the exact spelling and are also scored on their own.
+Exit code 1 when either accuracy < threshold (0.9), so CI fails on a regression.
 
 Usage (from the repo root):
     .venv/Scripts/python evals/run_evals.py
@@ -45,8 +46,12 @@ def name_score(expected: str | list[str], got: str) -> float:
     return max(SequenceMatcher(None, norm_name(o), g).ratio() for o in options)
 
 
-def score_case(expected: list[dict], predicted: list[dict]) -> dict:
-    """Greedy best-name matching; then each pair is checked for qty and unit."""
+def score_case(expected: list[dict], predicted: list[dict], exact: bool = False) -> dict:
+    """Greedy best-name matching; then each pair is checked for qty and unit.
+
+    `exact` cases test spelling correction, so there a similar name isn't enough
+    ("בצים" is 89% similar to "ביצים").
+    """
     remaining = list(range(len(predicted)))
     details = []
     correct = 0
@@ -62,6 +67,8 @@ def score_case(expected: list[dict], predicted: list[dict]) -> dict:
         remaining.remove(best_i)
         p = predicted[best_i]
         problems = []
+        if exact and best < 1:
+            problems.append("spelling")
         if abs(float(p["qty"]) - float(e["qty"])) > 1e-6:
             problems.append(f"qty {p['qty']} ≠ {e['qty']}")
         if p["unit"] != e["unit"]:
@@ -152,6 +159,7 @@ def main() -> int:
 
     rows, latencies, providers = [], [], {}
     total_correct = total_denom = valid = count_ok = 0
+    typo_correct = typo_denom = 0
     last = 0.0
     for c in cases:
         wait = target.min_interval - (time.monotonic() - last)
@@ -168,7 +176,7 @@ def main() -> int:
                    "issues": [{"problem": f"no output: {error}"}]}
         else:
             valid += 1
-            res = score_case(c["expected"], predicted)
+            res = score_case(c["expected"], predicted, c.get("exact", False))
         count_ok += res["count_match"]
         total_correct += res["correct"]
         total_denom += res["denom"]
@@ -178,10 +186,15 @@ def main() -> int:
             exp = i.get("expected")
             got = i.get("got")
             print(f"        - {i['problem']}: expected {_fmt(exp)} got {_fmt(got)}")
+        if c.get("exact"):
+            typo_correct += res["correct"]
+            typo_denom += res["denom"]
         rows.append({"id": c["id"], "tags": c.get("tags", []), "provider": provider, "ms": round(ms),
                      "predicted": predicted, **res})
 
     accuracy = total_correct / total_denom if total_denom else 0.0
+    # Gated separately: a few typo cases would barely move the overall accuracy.
+    typo_accuracy = typo_correct / typo_denom if typo_denom else 1.0
     threshold = spec.get("threshold", 0.9)
     lat = sorted(latencies)
     summary = {
@@ -189,7 +202,8 @@ def main() -> int:
         "cases": len(cases),
         "item_accuracy": round(accuracy, 4),
         "threshold": threshold,
-        "passed": accuracy >= threshold,
+        "typo_accuracy": round(typo_accuracy, 4),
+        "passed": accuracy >= threshold and typo_accuracy >= threshold,
         "structurally_valid": f"{valid}/{len(cases)}",
         "item_count_match": f"{count_ok}/{len(cases)}",
         "latency_ms": {"median": round(statistics.median(lat)), "p90": round(lat[int(0.9 * (len(lat) - 1))]),
