@@ -1,6 +1,6 @@
-# Design doc §16 — 30 parsing evals against the real LLMs, on pushes to main that can
+# Design doc §16 — parsing evals against the real LLMs, on pushes to main that can
 # change parsing (prompt, LLM code, schemas, the evals themselves). Fails below 90%.
-# ~30 Groq calls per run: well inside the free tier. Gemini is only hit on Groq failure.
+# ~40 Groq calls per run: well inside the free tier. Gemini is only hit on Groq failure.
 name: LLM evals
 
 on:

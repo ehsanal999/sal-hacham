@@ -1,62 +1,75 @@
-# Sal Hacham (סל חכם) – Smart Basket
+# סל חכם · Sal Hacham
 
 [![CI](https://github.com/ehsanal999/sal-hacham/actions/workflows/ci.yml/badge.svg)](https://github.com/ehsanal999/sal-hacham/actions/workflows/ci.yml)
 
-Type a grocery list in free-form Hebrew and compare the price of the whole basket across supermarket branches in Beer Sheva (Shufersal, Rami Levy, Yohananof).
+Write a grocery list the way you would text it to someone, and see which supermarket in Beer Sheva sells the whole basket for less.
 
-A personal project, built with **Claude Code** from a full [design spec](docs/design.md).
+### [Open the site → sal-hacham-8sn7.onrender.com](https://sal-hacham-8sn7.onrender.com)
 
-**Live site: [sal-hacham-8sn7.onrender.com](https://sal-hacham-8sn7.onrender.com)** (in Hebrew)
+The site is in Hebrew. It runs on a free server that goes to sleep when nobody uses it, so the first visit can take up to a minute.
 
-It runs on free hosting, so the first visit can take about a minute while the server wakes up. Prices are refreshed nightly.
+![Comparison of a six-product basket across Beer Sheva branches](docs/images/results.png)
 
 ## How it works
 
-1. An **LLM** turns the free-text list into structured items (product, quantity).
-2. The user picks the exact product for each item, and the branches to compare.
-3. The API compares only products that exist in *all* the chosen branches, and shows how old every price is.
+1. You type a list in free Hebrew: `חלב, 2 לחם, חצי קילו גבינה לבנה`. A language model turns it into products and quantities, and fixes typos.
+2. For each line you pick the exact product from up to five suggestions.
+3. The site adds up the basket in eight branches of Shufersal, Rami Levy and Yohananof, and ranks them.
 
-If the LLM is unavailable, the app falls back to manual product search.
+Only products sold in every branch you compare count toward the total. The rest are listed separately, so a branch never looks cheap just because it is missing something.
 
-## Tech stack
+<img src="docs/images/choose-products.png" alt="Choosing a product. The typo in the list was corrected and the original spelling is shown" width="560">
 
-| Layer | Technology |
+## What turned out different from the plan
+
+A few things only showed up once the project ran on real files and real lists:
+
+- **An old price is not a wrong price.** Each row has an "updated" date, but it only says when the price last *changed*. More than half of them last changed before 2026 and are still valid. So the site shows the age as information, and blocks comparison only when the whole dataset is more than 7 days old.
+- **The chains share fewer products than you'd think.** Only 24–39% of each chain's barcodes are sold in all three. That is why suggestions carried by more chains come first.
+- **Files go missing.** One night the dataset arrived without Rami Levy's list of stores. The pipeline now falls back to saved branch details, but it still refuses to load a day with missing prices.
+- **A test can pass for the wrong reason.** A friend typed `בצים` instead of `ביצים` (eggs) and the site didn't get it. On its own, the word was even read as onions. The tests had missed it because they compared names loosely. Typo cases now need the exact spelling.
+
+## Built with
+
+| | |
 |---|---|
-| Frontend | React, TypeScript, Vite (Hebrew RTL, responsive) |
-| Backend | Python, FastAPI, Pydantic |
-| Database | PostgreSQL (Neon) |
-| LLM | Groq, with Gemini as automatic backup |
-| Data pipeline | Python: download, filter, staging table, sanity checks, atomic swap |
-| CI and nightly data refresh | GitHub Actions |
-| Hosting | Render (Docker API + static site) |
+| Frontend | React, TypeScript, Vite |
+| API | Python, FastAPI, Pydantic |
+| Database | PostgreSQL on Neon |
+| Language model | Groq, with Gemini as backup and manual search if both are down |
+| Price pipeline | Python, runs every night on GitHub Actions |
+| Hosting | Render |
 
-## Engineering highlights
+Everything runs on free tiers. The project was built with Claude Code, starting from a [design document](docs/design.md) that covers the architecture, the rules the code must keep, and the trade-offs. Short codes in the code comments, such as `B1` or `W7`, refer to it.
 
-- **LLM output is untrusted:** user text never enters the system prompt, and every response must pass schema validation.
-- **Provider failover:** if Groq fails or returns invalid output, Gemini is tried, then manual search.
-- **Safe data updates:** new prices are loaded to a staging table and swapped in only if the sanity checks pass. If the data is more than 7 days old, comparison is blocked instead of showing outdated prices.
-- **Cost and abuse control:** per-IP rate limiting and a cache for LLM responses.
-- **Tests:** backend, pipeline and frontend unit tests, plus 30 evaluation cases for the LLM parsing.
+A few decisions worth a look:
 
-## Run locally
+- New prices load into a separate table and replace the live one in a single transaction, only after sanity checks pass ([`pipeline/etl.py`](pipeline/etl.py), [`pipeline/sanity.py`](pipeline/sanity.py)).
+- Whatever the model returns is treated as untrusted input and validated before use ([`backend/app/llm/provider.py`](backend/app/llm/provider.py)).
+- Rate limits are per visitor, and a forged `X-Forwarded-For` header doesn't get around them ([`backend/app/services/rate_limit.py`](backend/app/services/rate_limit.py)).
+- Changes to the prompt or the model code run against the real models on a set of hand-written lists, and fail below 90% ([`evals/`](evals)).
 
-Copy `.env.example` to `.env` and fill in your own keys. Load the price data first, then start the API and the frontend.
+## Run it yourself
+
+You need Python 3.12, Node 24, a Postgres database, and free API keys from Kaggle, Groq and Gemini.
 
 ```bash
+cp .env.example .env          # fill in your keys
 pip install -r backend/requirements-dev.txt -r pipeline/requirements.txt
-python -m pipeline.etl
+python -m pipeline.etl        # load today's prices
+```
 
-cd backend
-uvicorn app.main:app --reload --no-proxy-headers
+Then start the API and the frontend in two terminals:
+
+```bash
+cd backend && uvicorn app.main:app --reload --no-proxy-headers
 ```
 
 ```bash
-cd frontend
-npm ci
-npm run dev
+cd frontend && npm ci && npm run dev
 ```
 
-Tests:
+Run the tests:
 
 ```bash
 (cd backend && python -m pytest)
@@ -64,8 +77,19 @@ python -m pytest pipeline
 (cd frontend && npm test)
 ```
 
-## Data
+## Where things are
 
-Prices come from the [Israeli Supermarkets dataset on Kaggle](https://www.kaggle.com/datasets/erlichsefi/israeli-supermarkets-2024) (CC BY-NC-SA 3.0 IGO). Shelf prices only, promotions are not included. Non-commercial use.
+```
+backend/    API, language model providers, prompts
+frontend/   the site
+pipeline/   nightly prices, weekly product pictures
+evals/      test lists for the language model
+docs/       design document
+```
 
-Product pictures come from [Open Food Facts](https://world.openfoodfacts.org) and its contributors (CC BY-SA 3.0), refreshed weekly by `pipeline/images.py`.
+## Data and credits
+
+- Prices: [Open Israeli Supermarkets](https://www.kaggle.com/datasets/erlichsefi/israeli-supermarkets-2024) on Kaggle, CC BY-NC-SA 3.0 IGO. Shelf prices only, without promotions.
+- Product pictures: [Open Food Facts](https://world.openfoodfacts.org) and its contributors, CC BY-SA 3.0.
+
+This is a personal, non-commercial project and is not affiliated with any of the chains.

@@ -45,7 +45,7 @@ class Settings:
     llm_per_minute: int
     llm_per_day: int
     api_per_minute: int          # search / compare / branches (protects Neon compute hours)
-    # Proxies in front of the app whose X-Forwarded-For entries we trust (Render: 1).
+    # Proxies in front of the app whose X-Forwarded-For entries we trust (Render: 3).
     trusted_proxy_hops: int
 
     # W1 — parsed-list cache
