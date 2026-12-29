@@ -35,11 +35,12 @@ export function rankTotals(res: CompareResponse): RankedTotal[] {
   });
 }
 
-/** How much the cheapest selected branch saves over the most expensive one. */
+/** How much the cheapest selected branch saves over the most expensive one.
+ *  The percentage is out of the most expensive total: "X% less than the priciest branch". */
 export function savings(ranked: RankedTotal[]): { amount: number; pct: number } | null {
   if (ranked.length < 2) return null;
   const last = ranked[ranked.length - 1]!;
-  return last.diff > 0 ? { amount: last.diff, pct: last.diffPct } : null;
+  return last.diff > 0 ? { amount: last.diff, pct: (last.diff / last.total) * 100 } : null;
 }
 
 /** Branch ids whose line total is the lowest in this row (several on a tie). */

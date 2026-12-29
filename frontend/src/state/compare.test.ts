@@ -54,7 +54,7 @@ describe("rankTotals / savings", () => {
     expect(r.map((x) => x.branch.branch_id)).toEqual([B.branch_id, C.branch_id, A.branch_id]);
     expect(r.map((x) => x.diff)).toEqual([0, 1000, 2050]);
     expect(r[2]!.diffPct).toBeCloseTo(20.5);
-    expect(savings(r)).toEqual({ amount: 2050, pct: expect.closeTo(20.5) });
+    expect(savings(r)).toEqual({ amount: 2050, pct: expect.closeTo((2050 / 12050) * 100) });
   });
 
   it("ties share a rank and there are no savings when all are equal", () => {
