@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useProductSearch } from "../hooks/useProductSearch";
 import { formatPriceRange, formatRequested, packSize, type ListItem } from "../state/basket";
 import type { ProductSuggestion } from "../types/api";
+import { ProductImage } from "./ProductImage";
 import { ChainCoverage, ProductOption } from "./ProductOption";
 import { QuantityStepper } from "./QuantityStepper";
 
@@ -40,6 +41,7 @@ export function ItemSelector({ item, index, onChoose, onUnchoose, onSkip, onRemo
         <div className="chosen">
           <div className="chosen-product">
             <span className="chosen-check" aria-hidden="true">✓</span>
+            <ProductImage url={selection.product.image_url} />
             <div>
               <div className="option-name">{selection.product.name}</div>
               <div className="option-meta">

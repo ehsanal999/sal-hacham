@@ -129,6 +129,7 @@ class ProductSuggestion(BaseModel):
     branch_count: int
     min_price: Decimal
     max_price: Decimal
+    image_url: str | None = None   # Open Food Facts picture, when there is one
 
 
 class SearchResponse(BaseModel):

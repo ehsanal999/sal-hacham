@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -128,6 +129,25 @@ def test_branches(client):
 def test_search_short_query_returns_nothing(client):
     r = client.get("/api/search", params={"q": "א"})
     assert r.status_code == 200 and r.json()["results"] == []
+
+
+def _search_row(code):
+    return {"itemcode": code, "name": "חלב", "manufacturer": "תנובה", "chain_count": 3, "branch_count": 8,
+            "min_price": Decimal("5.90"), "max_price": Decimal("6.90")}
+
+
+def test_search_includes_image_when_there_is_one(client, monkeypatch):
+    monkeypatch.setattr(queries, "search_products", lambda c, q, limit: [_search_row(A), _search_row(B)])
+    monkeypatch.setattr(queries, "product_images", lambda c, codes: {A: "https://images.openfoodfacts.org/a.jpg"})
+    results = client.get("/api/search", params={"q": "חלב"}).json()["results"]
+    assert [r["image_url"] for r in results] == ["https://images.openfoodfacts.org/a.jpg", None]
+
+
+def test_search_works_without_the_images_table():
+    class NoTable:
+        def execute(self, *a):
+            raise psycopg.errors.UndefinedTable("product_images")
+    assert queries.product_images(NoTable(), [A]) == {}
 
 
 def test_like_escape():

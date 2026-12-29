@@ -25,6 +25,7 @@ export interface ProductSuggestion {
   branch_count: number;
   min_price: string;
   max_price: string;
+  image_url: string | null;
 }
 
 export interface SearchResponse {

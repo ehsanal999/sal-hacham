@@ -23,6 +23,7 @@ const product = (itemcode: string, name = `מוצר ${itemcode.slice(-1)}`): Pro
   branch_count: 8,
   min_price: "5.90",
   max_price: "6.90",
+  image_url: null,
 });
 
 const MILK = product("7290000000001", "חלב");

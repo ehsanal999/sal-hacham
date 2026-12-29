@@ -1,4 +1,5 @@
 import { MAX_BASKET_ITEMS, type BasketRow } from "../state/basket";
+import { ProductImage } from "./ProductImage";
 import { ChainCoverage } from "./ProductOption";
 
 interface Props {
@@ -27,6 +28,7 @@ export function BasketSummary({ basket, pending, onContinue }: Props) {
           {basket.map((r) => (
             <li key={r.itemcode} className="summary-row">
               <span className="summary-qty">{r.qty}×</span>
+              <ProductImage url={r.product.image_url} />
               <span className="summary-name">
                 {r.name}
                 {r.fromItemIds.length > 1 && (

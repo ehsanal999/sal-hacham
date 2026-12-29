@@ -57,6 +57,15 @@ export function Footer() {
           </a>
           .
         </p>
+        <p>
+          תמונות המוצרים:{" "}
+          <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>
+          {" "}והתורמים שלו, ברישיון{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.he" target="_blank" rel="noreferrer">
+            CC BY-SA 3.0
+          </a>
+          . התמונות להמחשה בלבד.
+        </p>
         <p>פרויקט לא מסחרי. לא נשמר שום מידע אישי — הרשימה נשארת בדפדפן שלכם.</p>
       </div>
     </footer>

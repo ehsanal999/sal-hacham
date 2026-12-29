@@ -1,5 +1,6 @@
 import type { ProductSuggestion } from "../types/api";
 import { formatPriceRange } from "../state/basket";
+import { ProductImage } from "./ProductImage";
 
 export const TOTAL_CHAINS = 3;
 
@@ -32,6 +33,7 @@ export function ProductOption({ product, selected = false, actionLabel, onPick }
         onClick={onPick}
         aria-pressed={selected}
       >
+        <ProductImage url={product.image_url} />
         <span className="option-main">
           <span className="option-name">{product.name}</span>
           <span className="option-meta">

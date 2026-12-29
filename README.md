@@ -67,3 +67,5 @@ python -m pytest pipeline
 ## Data
 
 Prices come from the [Israeli Supermarkets dataset on Kaggle](https://www.kaggle.com/datasets/erlichsefi/israeli-supermarkets-2024) (CC BY-NC-SA 3.0 IGO). Shelf prices only, promotions are not included. Non-commercial use.
+
+Product pictures come from [Open Food Facts](https://world.openfoodfacts.org) and its contributors (CC BY-SA 3.0), refreshed weekly by `pipeline/images.py`.

@@ -5,7 +5,11 @@ query sees either the old table or the new one, never a mix.
 """
 from __future__ import annotations
 
+import logging
+
 import psycopg
+
+log = logging.getLogger(__name__)
 
 LATEST_SUCCESSFUL_RUN = """
 SELECT source_updated_at, finished_at
@@ -54,6 +58,8 @@ ORDER BY bool_or(itemcode = %(code)s) DESC,
 LIMIT %(limit)s
 """
 
+PRODUCT_IMAGES = "SELECT itemcode, image_url FROM product_images WHERE itemcode = ANY(%(codes)s)"
+
 # Every branch is fetched (not just the selected ones) so a product missing from all
 # selected branches still gets a display name.
 PRICES_FOR_ITEMS = """
@@ -87,6 +93,17 @@ def search_products(conn: psycopg.Connection, q: str, limit: int) -> list[dict]:
     prefix = f"{like_escape(tokens[0])}%" if tokens else "%"
     return conn.execute(SEARCH_PRODUCTS, {"q": q, "patterns": patterns, "prefix": prefix,
                                           "code": code, "limit": limit}).fetchall()
+
+
+def product_images(conn: psycopg.Connection, codes: list[str]) -> dict[str, str]:
+    """Barcode → image URL. Pictures are optional: any problem means none, never an error
+    (e.g. the table doesn't exist until pipeline.images has run once)."""
+    try:
+        rows = conn.execute(PRODUCT_IMAGES, {"codes": codes}).fetchall()
+    except psycopg.Error as e:
+        log.warning("product images unavailable: %s", type(e).__name__)
+        return {}
+    return {r["itemcode"]: r["image_url"] for r in rows}
 
 
 def prices_for_items(conn: psycopg.Connection, codes: list[str]) -> list[dict]:

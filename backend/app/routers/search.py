@@ -23,6 +23,7 @@ def search(q: str = Query(min_length=1, max_length=100),
     limit = min(limit, get_settings().search_limit)
     with get_conn() as conn:
         rows = queries.search_products(conn, q, limit)
+        images = queries.product_images(conn, [r["itemcode"] for r in rows]) if rows else {}
     return SearchResponse(query=q, results=[
         ProductSuggestion(
             itemcode=r["itemcode"],
@@ -32,6 +33,7 @@ def search(q: str = Query(min_length=1, max_length=100),
             branch_count=r["branch_count"],
             min_price=Decimal(r["min_price"]),
             max_price=Decimal(r["max_price"]),
+            image_url=images.get(r["itemcode"]),
         )
         for r in rows
     ])
