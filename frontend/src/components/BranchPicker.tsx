@@ -58,7 +58,7 @@ export function BranchPicker({ branches, selected, onChange, onCompare, basketSi
 
       {!enough && <p className="hint">בחרו לפחות {MIN_BRANCHES} סניפים כדי להשוות.</p>}
       <button type="button" className="button button--primary button--block" disabled={!enough} onClick={onCompare}>
-        השוואת {basketSize} מוצרים ב-{selected.length} סניפים
+        השוואת {basketSize === 1 ? "מוצר אחד" : `${basketSize} מוצרים`} ב{selected.length === 1 ? "סניף אחד" : `-${selected.length} סניפים`}
       </button>
     </div>
   );

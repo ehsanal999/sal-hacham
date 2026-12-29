@@ -8,6 +8,9 @@ interface Props {
   onContinue: () => void;
 }
 
+/** Hebrew puts "one" after the noun: "מוצר אחד", but "2 מוצרים". */
+const countOf = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
 /** The confirmed basket, after B3 merging — exactly what will be compared. */
 export function BasketSummary({ basket, pending, onContinue }: Props) {
   const units = basket.reduce((n, r) => n + r.qty, 0);
@@ -18,7 +21,7 @@ export function BasketSummary({ basket, pending, onContinue }: Props) {
     <section className="card summary" aria-labelledby="summary-title">
       <h2 id="summary-title" className="card-title">
         הסל שלכם
-        <span className="card-count">{basket.length} מוצרים · {units} יחידות</span>
+        <span className="card-count">{countOf(basket.length, "מוצר אחד", "מוצרים")} · {countOf(units, "יחידה אחת", "יחידות")}</span>
       </h2>
 
       {basket.length === 0 ? (
@@ -48,7 +51,13 @@ export function BasketSummary({ basket, pending, onContinue }: Props) {
             : `${partial} מוצרים לא נמכרים בכל הרשתות, ולכן לא ייכללו בסכום המושווה — הם יוצגו בנפרד.`}
         </p>
       )}
-      {pending > 0 && <p className="hint">נשארו {pending} שורות בלי בחירה. אפשר לבחור מוצר או לדלג עליהן.</p>}
+      {pending > 0 && (
+        <p className="hint">
+          {pending === 1
+            ? "נשארה שורה אחת בלי בחירה. אפשר לבחור מוצר או לדלג עליה."
+            : `נשארו ${pending} שורות בלי בחירה. אפשר לבחור מוצר או לדלג עליהן.`}
+        </p>
+      )}
       {tooMany && <p className="inline-error">אפשר להשוות עד {MAX_BASKET_ITEMS} מוצרים שונים.</p>}
 
       <button

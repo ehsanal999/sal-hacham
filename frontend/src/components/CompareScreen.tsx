@@ -76,7 +76,7 @@ export function CompareScreen({ basket, selected, onSelect, onBack }: Props) {
       </div>
 
       {phase.kind === "loadingBranches" && <Loading text="טוענים את רשימת הסניפים…" />}
-      {phase.kind === "comparing" && <Loading text={`משווים ${basket.length} מוצרים ב-${ids.length} סניפים…`} />}
+      {phase.kind === "comparing" && <Loading text={"משווים מחירים בין הסניפים…"} />}
 
       {phase.kind === "pick" && (
         <BranchPicker
