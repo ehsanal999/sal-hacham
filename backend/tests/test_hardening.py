@@ -71,6 +71,13 @@ def test_client_ip_cannot_be_spoofed_behind_proxy():
     assert client_ip(_req("10.0.0.1"), trusted_proxy_hops=1) == "10.0.0.1"
 
 
+@pytest.mark.parametrize("forged", ["", "9.9.9.9,", "9.9.9.9, 8.8.8.8, 7.7.7.7,"])
+def test_client_ip_on_render(forged):
+    """Render's real header shape: <forged by client>, client, Cloudflare, Render-internal."""
+    xff = f"{forged}203.0.113.7, 172.70.1.1, 10.25.1.1"
+    assert client_ip(_req("127.0.0.1", xff), trusted_proxy_hops=3) == "203.0.113.7"
+
+
 # --------------------------------------------------------------------------- cache
 def _entry():
     return CachedParse(parsed=ParsedList.model_validate({"items": [{"name": "חלב"}]}), provider="groq")

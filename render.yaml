@@ -21,8 +21,8 @@ services:
         sync: false
       - key: FRONTEND_ORIGIN    # the static site's URL, e.g. https://sal-hacham.onrender.com
         sync: false
-      - key: TRUSTED_PROXY_HOPS # verified on Day 6 via /api/debug/client-ip
-        value: "1"
+      - key: TRUSTED_PROXY_HOPS # verified live 2026-12-29: "client, Cloudflare, Render-internal"
+        value: "3"
 
   # ---------------------------------------------------------------- frontend (static)
   - type: web
