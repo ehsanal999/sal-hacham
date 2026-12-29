@@ -60,6 +60,10 @@ COLUMN_ALIASES = {
 FILENAME_STORE_RE = re.compile(r"Price(?:Full)?\d{13}-(?:\d{3}-)?(\d{1,4})-\d{8,12}", re.IGNORECASE)
 
 
+class MissingSourceFile(RuntimeError):
+    """The Kaggle dataset doesn't contain a file we asked for (404)."""
+
+
 class SchemaError(RuntimeError):
     """Source CSV no longer has the structure we rely on (risk R1)."""
 
@@ -441,7 +445,7 @@ def download_kaggle_file(file_path: str, data_dir: Path, reuse: bool = False) ->
                 if resp.status_code in (401, 403):
                     raise RuntimeError(f"Kaggle auth rejected ({resp.status_code}) for {file_path}")
                 if resp.status_code == 404:
-                    raise RuntimeError(f"Kaggle has no file {file_path!r} (404) — dataset layout changed? (R1)")
+                    raise MissingSourceFile(f"Kaggle has no file {file_path!r} (404) — dataset layout changed? (R1)")
                 resp.raise_for_status()
                 if "text/html" in resp.headers.get("content-type", ""):
                     raise RuntimeError(f"Kaggle returned HTML instead of data for {file_path}")
@@ -688,12 +692,30 @@ def load_dotenv(path: Path = REPO_ROOT / ".env") -> None:
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def acquire(chain: config.Chain, args) -> tuple[Path, Path]:
-    if args.local_dir:
-        return (find_local_file(args.local_dir, chain.price_file),
-                find_local_file(args.local_dir, chain.store_file))
-    return (download_kaggle_file(chain.price_file, args.data_dir, args.reuse_downloads),
-            download_kaggle_file(chain.store_file, args.data_dir, args.reuse_downloads))
+def acquire(chain: config.Chain, args) -> tuple[Path, Path | None]:
+    """(price file, store file). A missing price file is fatal; a missing store file is
+    returned as None, because the pinned stores' details are known (config.KNOWN_STORES)."""
+    def get(file_path: str) -> Path:
+        if args.local_dir:
+            return find_local_file(args.local_dir, file_path)
+        return download_kaggle_file(file_path, args.data_dir, args.reuse_downloads)
+
+    price_path = get(chain.price_file)
+    try:
+        return price_path, get(chain.store_file)
+    except (MissingSourceFile, FileNotFoundError) as exc:
+        log.warning("%s: store file missing, using saved store details: %s", chain.key, exc)
+        return price_path, None
+
+
+def add_known_stores(chain_key: str, stores: dict[int, Store]) -> list[int]:
+    """Fill in pinned stores absent from the store file. Returns the ids that were added."""
+    known = config.KNOWN_STORES.get(chain_key) or {}
+    added = [sid for sid in config.PINNED_STORE_IDS.get(chain_key) or []
+             if sid not in stores and sid in known]
+    for sid in added:
+        stores[sid] = Store(sid, *known[sid])
+    return added
 
 
 def extract(args) -> dict:
@@ -708,7 +730,10 @@ def extract(args) -> dict:
     for chain in config.CHAINS:
         t0 = time.monotonic()
         price_path, store_path = acquire(chain, args)
-        stores = load_stores(store_path)
+        stores = load_stores(store_path) if store_path else {}
+        added = add_known_stores(chain.key, stores)
+        if added:
+            log.warning("%s: saved details used for stores %s", chain.key, added)
         bs_stores = {sid: s for sid, s in stores.items() if store_in_beer_sheva(chain.key, s)}
         log.info("%s: %d stores, %d in Beer Sheva", chain.key, len(stores), len(bs_stores))
         if not bs_stores:

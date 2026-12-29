@@ -191,6 +191,62 @@ def test_extract_end_to_end(dataset, monkeypatch):
     assert result.passed, result.summary()
 
 
+def _args(dataset):
+    return type("A", (), {"local_dir": dataset, "data_dir": dataset, "reuse_downloads": False})()
+
+
+def _pin_test_stores(monkeypatch):
+    monkeypatch.setattr(config, "PINNED_STORE_IDS",
+                        {"shufersal": [1, 2], "rami_levy": [1, 2], "yohananof": [1, 2]})
+    monkeypatch.setattr(config, "KNOWN_STORES",
+                        {"rami_levy": {1: ("שמור 1", "כתובת 1", "9000"), 2: ("שמור 2", "כתובת 2", "9000")}})
+
+
+def test_missing_store_file_uses_saved_details(dataset, monkeypatch):
+    """Kaggle published 2026-12-28 without Rami Levy's store file."""
+    _pin_test_stores(monkeypatch)
+    (dataset / "ramilevy" / "store_file_rami_levy.csv").unlink()
+    ex = etl.extract(_args(dataset))
+    assert ex["selected"] == {"shufersal": [1, 2], "rami_levy": [1, 2], "yohananof": [1, 2]}
+    names = {r[0]: r[4] for r in ex["branch_rows"]}
+    assert names["rami_levy-1"] == "שמור 1"
+    assert names["shufersal-1"] == "סניף 1"  # other chains still use their own file
+
+
+def test_missing_price_file_still_fails(dataset, monkeypatch):
+    _pin_test_stores(monkeypatch)
+    (dataset / "ramilevy" / "price_full_file_rami_levy.csv").unlink()
+    with pytest.raises(FileNotFoundError):
+        etl.extract(_args(dataset))
+
+
+def test_kaggle_404_on_store_file_only(monkeypatch, tmp_path):
+    def fake(file_path, data_dir, reuse=False):
+        if "store_file" in file_path:
+            raise etl.MissingSourceFile(file_path)
+        return tmp_path / file_path
+    monkeypatch.setattr(etl, "download_kaggle_file", fake)
+    args = type("A", (), {"local_dir": None, "data_dir": tmp_path, "reuse_downloads": False})()
+    price, store = etl.acquire(config.CHAINS[1], args)
+    assert price.name == "price_full_file_rami_levy.csv" and store is None
+
+
+def test_store_file_wins_over_saved_details(monkeypatch):
+    _pin_test_stores(monkeypatch)
+    stores = {1: etl.Store(1, "מהקובץ", "x", "9000")}
+    assert etl.add_known_stores("rami_levy", stores) == [2]
+    assert stores[1].name == "מהקובץ" and stores[2].name == "שמור 2"
+
+
+# Captured at import: a fixture may clear the real pins during tests.
+REAL_PINS, REAL_KNOWN = dict(config.PINNED_STORE_IDS), dict(config.KNOWN_STORES)
+
+
+def test_every_pinned_store_has_saved_details():
+    for chain, ids in REAL_PINS.items():
+        assert set(ids) == set(REAL_KNOWN[chain])
+
+
 def test_missing_column_is_schema_error(dataset):
     p = dataset / "shufersal" / "price_full_file_shufersal.csv"
     text = p.read_text(encoding="utf-8").replace("itemtype", "item_kind", 1)

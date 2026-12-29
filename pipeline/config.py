@@ -68,6 +68,27 @@ PINNED_STORE_IDS: dict[str, list[int]] = {
     "yohananof": [40, 42],        # באר שבע, קניון הבאר
 }
 
+# Fallback details for the pinned stores: store_id → (name, address, city), copied from
+# the store files of 2026-11-11. Kaggle sometimes publishes a day without a chain's store
+# file (Rami Levy, 2026-12-28). Only names and addresses live here — never prices.
+# When PINNED_STORE_IDS changes, update this too.
+KNOWN_STORES: dict[str, dict[int, tuple[str, str, str]]] = {
+    "shufersal": {
+        35: ("יוניברס באר שבע וולפסון", "רח' וולפסון 13", "9000"),
+        65: ("דיל ב\"ש- צ'ורלי", "אורגים פינת ב.ג", "9000"),
+        222: ("דיל רמות ב\"ש ב'", "הערים התאומות 28", "9000"),
+    },
+    "rami_levy": {
+        27: ("באר שבע", "הע\"ל 7 עמק שרה", "9000"),
+        63: ("ביג באר שבע החדש", "דרך חברון 21", "9000"),
+        711: ("רגר באר שבע", "יעקב כהן 12", "9000"),
+    },
+    "yohananof": {
+        40: ("באר שבע", "unknown", "9000"),
+        42: ("קניון הבאר", "unknown", "9000"),
+    },
+}
+
 # ---------------------------------------------------------------------------
 # Sanity thresholds (see sanity.py)
 # ---------------------------------------------------------------------------
