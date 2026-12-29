@@ -6,7 +6,9 @@ Type a grocery list in free-form Hebrew and compare the price of the whole baske
 
 A personal project, built with **Claude Code** from a full [design spec](docs/design.md).
 
-**Status:** works end to end locally. Public deployment is in progress.
+**Live site: [sal-hacham-8sn7.onrender.com](https://sal-hacham-8sn7.onrender.com)** (in Hebrew)
+
+It runs on free hosting, so the first visit can take about a minute while the server wakes up. Prices are refreshed nightly.
 
 ## How it works
 
@@ -25,13 +27,14 @@ If the LLM is unavailable, the app falls back to manual product search.
 | Database | PostgreSQL (Neon) |
 | LLM | Groq, with Gemini as automatic backup |
 | Data pipeline | Python: download, filter, staging table, sanity checks, atomic swap |
-| CI | GitHub Actions |
+| CI and nightly data refresh | GitHub Actions |
+| Hosting | Render (Docker API + static site) |
 
 ## Engineering highlights
 
 - **LLM output is untrusted:** user text never enters the system prompt, and every response must pass schema validation.
 - **Provider failover:** if Groq fails or returns invalid output, Gemini is tried, then manual search.
-- **Safe data updates:** new prices are loaded to a staging table and swapped in only if the sanity checks pass.
+- **Safe data updates:** new prices are loaded to a staging table and swapped in only if the sanity checks pass. If the data is more than 7 days old, comparison is blocked instead of showing outdated prices.
 - **Cost and abuse control:** per-IP rate limiting and a cache for LLM responses.
 - **Tests:** backend, pipeline and frontend unit tests, plus 30 evaluation cases for the LLM parsing.
 
